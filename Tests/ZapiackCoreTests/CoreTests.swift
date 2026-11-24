@@ -235,6 +235,15 @@ final class ClientTests: XCTestCase {
         XCTAssertEqual(body["platform"] as? String, "ios")
     }
 
+    func testSendsTheLiveActivityTokenOnlyOnceTheAppHasOne() async throws {
+        client.setDeviceToken(Data([1]))
+        try await client.register(permission: "granted", environment: "production", appVersion: nil)
+        XCTAssertNil(transport.bodies()[0]["liveActivityToken"])
+        client.setLiveActivityToken(Data([0xab, 0x01, 0xff]))
+        try await client.register(permission: "granted", environment: "production", appVersion: nil)
+        XCTAssertEqual(transport.bodies()[1]["liveActivityToken"] as? String, "ab01ff")
+    }
+
     func testNothingIsSentWithoutAToken() async throws {
         try await client.register(permission: nil, environment: "production", appVersion: nil)
         XCTAssertEqual(transport.requests.count, 0)

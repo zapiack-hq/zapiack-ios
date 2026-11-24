@@ -94,8 +94,18 @@ open class ZapiackNotificationService: UNNotificationServiceExtension {
         }
     }
 
-    /// Buttons differ by message, so each message gets a category of its own, added to the ones the app already has.
+    /// Buttons differ by message, so each message gets a category of its own, added to the ones the app already has. A grid
+    /// layout keeps the fixed `zapiack-layout` category instead: that is how iOS finds the content extension that draws it, and the
+    /// extension sets the buttons itself.
     private func registerButtons(for block: PushBlock, on content: UNMutableNotificationContent) {
+        if content.userInfo["zp_layout"] is String {
+            let layout = UNNotificationCategory(identifier: "zapiack-layout", actions: [], intentIdentifiers: [], options: [])
+            UNUserNotificationCenter.current().getNotificationCategories { existing in
+                if !existing.contains(where: { $0.identifier == "zapiack-layout" }) { UNUserNotificationCenter.current().setNotificationCategories(existing.union([layout])) }
+            }
+            content.categoryIdentifier = "zapiack-layout"
+            return
+        }
         guard let actions = block.a, !actions.isEmpty else { return }
         let identifier = "zapiack-\(block.d)"
         let category = UNNotificationCategory(
@@ -105,7 +115,7 @@ open class ZapiackNotificationService: UNNotificationServiceExtension {
             options: []
         )
         UNUserNotificationCenter.current().getNotificationCategories { existing in
-            let kept = existing.filter { !$0.identifier.hasPrefix("zapiack-") || $0.identifier == "zapiack-actions" }
+            let kept = existing.filter { !$0.identifier.hasPrefix("zapiack-") || $0.identifier == "zapiack-actions" || $0.identifier == "zapiack-layout" }
             UNUserNotificationCenter.current().setNotificationCategories(kept.union([category]))
         }
         content.categoryIdentifier = identifier
