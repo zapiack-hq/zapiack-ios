@@ -2,6 +2,10 @@
 
 All notable changes to Zapiack for iOS are listed here. Versions follow [semantic versioning](https://semver.org).
 
+## 0.2.1
+
+- The expanded layout grows with the person's text size instead of cutting off its lower rows.
+
 ## 0.2.0
 
 - Laid-out designs: extra lines of writing, text size, colour, weight and alignment, circular and square pictures, up to six buttons with icons.

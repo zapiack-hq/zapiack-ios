@@ -83,7 +83,9 @@ open class ZapiackNotificationViewController: UIViewController, UNNotificationCo
             host = h
         }
         let width = self.view.bounds.width > 0 ? self.view.bounds.width : UIScreen.main.bounds.width
-        preferredContentSize = CGSize(width: width, height: CGFloat(tree.rows) * ZapiackLayoutNode.rowPoints + 24)
+        // People who read with larger text need a taller card, or the lower rows would be cut off.
+        let textScale = max(1, UIFontMetrics.default.scaledValue(for: 17) / 17)
+        preferredContentSize = CGSize(width: width, height: CGFloat(tree.rows) * ZapiackLayoutNode.rowPoints * textScale + 24)
     }
 
     /// Only a secure address is fetched, and only once: a redirect elsewhere is not followed.
