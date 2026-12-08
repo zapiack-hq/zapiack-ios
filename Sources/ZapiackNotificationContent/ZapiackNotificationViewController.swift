@@ -24,22 +24,27 @@ open class ZapiackNotificationViewController: UIViewController, UNNotificationCo
         guard let tree = ZapiackLayoutNode.parse(info["zp_layout"] as? String) else { return }
         let block = info["zapiack"] as? [String: Any]
         let style = block?["s"] as? [String: Any]
-        let actions: [(id: String, title: String)] = (block?["a"] as? [[String: Any]] ?? []).compactMap { a in
+        let actions: [(id: String, title: String, icon: String?)] = (block?["a"] as? [[String: Any]] ?? []).compactMap { a in
             guard let id = a["id"] as? String, let title = a["title"] as? String else { return nil }
-            return (id, title)
+            return (id, title, (a["s"] as? [String: Any])?["i"] as? String)
         }
-        extensionContext?.notificationActions = actions.prefix(4).map { UNNotificationAction(identifier: $0.id, title: $0.title, options: [.foreground]) }
+        extensionContext?.notificationActions = actions.prefix(6).map { action in
+            let icon = action.icon.flatMap(ZapiackLook.symbol(for:)).map { UNNotificationActionIcon(systemImageName: $0) }
+            return UNNotificationAction(identifier: action.id, title: action.title, options: [.foreground], icon: icon)
+        }
 
         self.tree = tree
         model = ZapiackLayoutContent(
             title: content.title,
             body: content.body,
             live: ZapiackLiveItem.parse(info["zp_live"] as? String),
-            actions: actions.map(\.title),
+            actions: actions.map { $0.title },
             background: style?["c"] as? String,
             received: notification.date,
             hideActions: true
         )
+        model?.texts = ZapiackLook.texts(info["zp_text"] as? String)
+        model?.looks = ZapiackLook.parse(info["zp_look"] as? String)
         render()
 
         // The pictures come after the layout: it shows at once and they fill in.

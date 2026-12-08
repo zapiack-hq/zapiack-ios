@@ -110,7 +110,7 @@ open class ZapiackNotificationService: UNNotificationServiceExtension {
         let identifier = "zapiack-\(block.d)"
         let category = UNNotificationCategory(
             identifier: identifier,
-            actions: actions.prefix(4).map { UNNotificationAction(identifier: $0.id, title: $0.title, options: [.foreground]) },
+            actions: actions.prefix(6).map { UNNotificationAction(identifier: $0.id, title: $0.title, options: [.foreground]) },
             intentIdentifiers: [],
             options: []
         )

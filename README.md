@@ -164,6 +164,8 @@ Handlers are called off the main thread: hop to `MainActor` before touching view
 
 ## Voice and video calls
 
+> **Pilot beta.** Voice & Video is in pilot beta, so your account needs access first: request it in the Zapiack dashboard under **Voice & Video**. Until you are approved, creating a room, starting a call or minting a token fails with HTTP 403 and the error code `calls_pilot_access_required`.
+
 One-to-one and group calls: microphone, camera (front and back), mute, speaker, and recovery when the phone changes network. The call protocol client is written for this SDK, so there is no mediasoup library behind it; the engine is Google's libwebrtc, brought in as a Swift package (`stasel/WebRTC`) and included in the `Zapiack` product.
 
 Add `NSCameraUsageDescription` and `NSMicrophoneUsageDescription` to your `Info.plist`. Your server makes the room and a token for each person (`POST /v1/calls/rooms` and `POST /v1/calls/tokens`, or `POST /v1/calls` to ring someone) and gives the token to the app. The app never holds your API key.

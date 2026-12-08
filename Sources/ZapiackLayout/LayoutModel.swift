@@ -126,3 +126,49 @@ public struct ZapiackLiveItem: Decodable, Hashable {
         return received.addingTimeInterval(minutes * 60)
     }
 }
+
+/// How a part of the layout is styled (`zp_look`). Values that cannot be drawn are dropped.
+public struct ZapiackLook: Equatable, Sendable {
+    public var size: Double?
+    public var color: String?
+    public var weight: String?
+    public var align: String?
+    /// A picture's shape: square, rounded or circle.
+    public var shape: String?
+
+    public init(size: Double? = nil, color: String? = nil, weight: String? = nil, align: String? = nil, shape: String? = nil) {
+        self.size = size
+        self.color = color
+        self.weight = weight
+        self.align = align
+        self.shape = shape
+    }
+
+    /// Looks by element name, such as `t` for the title or `x0` for the first extra line.
+    public static func parse(_ json: String?) -> [String: ZapiackLook] {
+        guard let data = json?.data(using: .utf8), let all = (try? JSONSerialization.jsonObject(with: data)) as? [String: [String: Any]] else { return [:] }
+        return all.mapValues { o in
+            let size = (o["s"] as? NSNumber)?.doubleValue
+            let color = o["c"] as? String
+            return ZapiackLook(
+                size: size.flatMap { (10...32).contains($0) ? $0 : nil },
+                color: color.flatMap { $0.range(of: "^#[0-9A-Fa-f]{6}$", options: .regularExpression) != nil ? $0 : nil },
+                weight: (o["w"] as? String).flatMap { ["regular", "medium", "bold"].contains($0) ? $0 : nil },
+                align: (o["a"] as? String).flatMap { ["center", "right"].contains($0) ? $0 : nil },
+                shape: (o["r"] as? String).flatMap { ["square", "rounded", "circle"].contains($0) ? $0 : nil }
+            )
+        }
+    }
+
+    /// The extra lines of writing (`zp_text`).
+    public static func texts(_ json: String?) -> [String] {
+        guard let data = json?.data(using: .utf8) else { return [] }
+        return (try? JSONDecoder().decode([String].self, from: data)) ?? []
+    }
+
+    /// The system symbol for a button's icon name.
+    public static func symbol(for icon: String) -> String? {
+        ["phone": "phone.fill", "phone-off": "phone.down.fill", "mic": "mic.fill", "chat": "bubble.left", "clock": "clock",
+         "check": "checkmark", "close": "xmark", "play": "play.fill", "cart": "cart.fill", "bell": "bell.fill", "heart": "heart.fill", "star": "star.fill"][icon]
+    }
+}

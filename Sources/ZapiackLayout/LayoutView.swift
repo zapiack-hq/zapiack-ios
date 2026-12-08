@@ -17,6 +17,9 @@ public struct ZapiackLayoutContent {
     public var timerEnd: Date?
     /// Leaves buttons out, where the system draws them itself (the notification content extension).
     public var hideActions: Bool
+    /// Extra lines of writing, and how each part is styled.
+    public var texts: [String] = []
+    public var looks: [String: ZapiackLook] = [:]
 
     public init(title: String, body: String? = nil, live: [ZapiackLiveItem] = [], actions: [String] = [], background: String? = nil, thumbnail: UIImage? = nil, picture: UIImage? = nil, received: Date = Date(), timerEnd: Date? = nil, hideActions: Bool = false) {
         self.title = title
@@ -107,12 +110,16 @@ struct ElementView: View {
     var body: some View {
         switch ref.first {
         case "t":
-            Text(content.title).font(.headline).foregroundStyle(ink).lineLimit(2)
+            writing(content.title, base: .headline, color: ink, lines: 2)
         case "b":
-            Text(content.body ?? "").font(.subheadline).foregroundStyle(muted).lineLimit(4)
+            writing(ownBody, base: .subheadline, color: muted, lines: 4)
+        case "x":
+            if let i = Int(ref.dropFirst()), i < content.texts.count {
+                writing(content.texts[i], base: .subheadline, color: muted, lines: 4)
+            }
         case "i", "p":
             if let image = ref == "i" ? content.thumbnail : content.picture {
-                Image(uiImage: image).resizable().scaledToFill().frame(maxWidth: .infinity, maxHeight: .infinity).clipped().clipShape(RoundedRectangle(cornerRadius: 10))
+                picture(image, shape: content.looks[ref]?.shape)
             }
         case "a":
             if !content.hideActions, let i = Int(ref.dropFirst()), i < content.actions.count {
@@ -130,6 +137,38 @@ struct ElementView: View {
             }
         default:
             EmptyView()
+        }
+    }
+
+    /// The body of a push also carries the extra lines, for places that cannot draw a layout; here each has its own place.
+    private var ownBody: String {
+        var body = content.body ?? ""
+        for line in content.texts.reversed() {
+            if body.hasSuffix(line) { body.removeLast(line.count) }
+            if body.hasSuffix("\n") { body.removeLast() }
+        }
+        return body
+    }
+
+    @ViewBuilder
+    private func writing(_ text: String, base: Font, color: Color, lines: Int) -> some View {
+        let look = content.looks[ref]
+        let font = look?.size.map { Font.system(size: CGFloat($0)) } ?? base
+        let weight: Font.Weight? = look?.weight == "bold" ? .bold : look?.weight == "medium" ? .medium : look?.weight == "regular" ? .regular : nil
+        Text(text)
+            .font(weight.map { font.weight($0) } ?? font)
+            .foregroundStyle(look?.color.flatMap(Color.init(zapiackHex:)) ?? color)
+            .lineLimit(lines)
+            .frame(maxWidth: .infinity, alignment: look?.align == "center" ? .center : look?.align == "right" ? .trailing : .leading)
+    }
+
+    @ViewBuilder
+    private func picture(_ image: UIImage, shape: String?) -> some View {
+        let filled = Image(uiImage: image).resizable().scaledToFill()
+        if shape == "circle" {
+            filled.aspectRatio(1, contentMode: .fill).frame(maxWidth: .infinity, maxHeight: .infinity).clipShape(Circle())
+        } else {
+            filled.frame(maxWidth: .infinity, maxHeight: .infinity).clipped().clipShape(RoundedRectangle(cornerRadius: shape == "square" ? 0 : 10))
         }
     }
 }
